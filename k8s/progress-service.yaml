@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: progress-service-config
+  namespace: gym-planner
+data:
+  PORT: "3005"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: progress_service_db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: progress-service
+  namespace: gym-planner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: progress-service
+  template:
+    metadata:
+      labels:
+        app: progress-service
+    spec:
+      containers:
+      - name: progress-service
+        image: progress-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3005
+        envFrom:
+        - configMapRef:
+            name: progress-service-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: progress-service
+  namespace: gym-planner
+spec:
+  selector:
+    app: progress-service
+  ports:
+  - port: 3005
+    targetPort: 3005
+  type: ClusterIP

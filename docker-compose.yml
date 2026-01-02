@@ -1,0 +1,216 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+    networks:
+      - gym-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build: ./backend/user-service
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: user_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: gym_lifestyle_planner_secret_key_2025
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+
+  workout-service:
+    build: ./backend/workout-service
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: workout_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3002/.well-known/apollo/server-health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  diet-service:
+    build: ./backend/diet-service
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: diet_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3003/.well-known/apollo/server-health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  schedule-service:
+    build: ./backend/schedule-service
+    ports:
+      - "3004:3004"
+    environment:
+      PORT: 3004
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: schedule_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+
+  progress-service:
+    build: ./backend/progress-service
+    ports:
+      - "3005:3005"
+    environment:
+      PORT: 3005
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: progress_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3005/.well-known/apollo/server-health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  subscription-service:
+    build: ./backend/subscription-service
+    ports:
+      - "3006:3006"
+    environment:
+      PORT: 3006
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: subscription_service_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      WORKOUT_SERVICE_URL: http://workout-service:3002/graphql
+      DIET_SERVICE_URL: http://diet-service:3003/graphql
+      PROGRESS_SERVICE_URL: http://progress-service:3005/graphql
+    depends_on:
+      workout-service:
+        condition: service_healthy
+      diet-service:
+        condition: service_healthy
+      progress-service:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:4000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    environment:
+      VITE_API_USER_SERVICE: http://localhost:3001/api
+      VITE_API_SCHEDULE_SERVICE: http://localhost:3004/api
+      VITE_API_SUBSCRIPTION_SERVICE: http://localhost:3006/api
+      VITE_API_GATEWAY: http://localhost:4000/graphql
+    depends_on:
+      - api-gateway
+      - user-service
+      - schedule-service
+      - subscription-service
+    networks:
+      - gym-network
+    restart: unless-stopped
+
+  seed-data:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./seed-data.js:/app/seed-data.js
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
+    environment:
+      USER_API: http://user-service:3001/api
+      WORKOUT_API: http://api-gateway:4000/graphql
+    command: sh -c "npm install && sleep 15 && node seed-data.js"
+    depends_on:
+      - api-gateway
+      - user-service
+    networks:
+      - gym-network
+    restart: "no"
+
+volumes:
+  postgres_data:
+
+networks:
+  gym-network:
+    driver: bridge

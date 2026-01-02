@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workout-service-config
+  namespace: gym-planner
+data:
+  PORT: "3002"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: workout_service_db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workout-service
+  namespace: gym-planner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: workout-service
+  template:
+    metadata:
+      labels:
+        app: workout-service
+    spec:
+      containers:
+      - name: workout-service
+        image: workout-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3002
+        envFrom:
+        - configMapRef:
+            name: workout-service-config
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workout-service
+  namespace: gym-planner
+spec:
+  selector:
+    app: workout-service
+  ports:
+  - port: 3002
+    targetPort: 3002
+  type: ClusterIP

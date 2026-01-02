@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: subscription-service-config
+  namespace: gym-planner
+data:
+  PORT: "3006"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: subscription_service_db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: subscription-service
+  namespace: gym-planner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: subscription-service
+  template:
+    metadata:
+      labels:
+        app: subscription-service
+    spec:
+      containers:
+      - name: subscription-service
+        image: subscription-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3006
+        envFrom:
+        - configMapRef:
+            name: subscription-service-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: subscription-service
+  namespace: gym-planner
+spec:
+  selector:
+    app: subscription-service
+  ports:
+  - port: 3006
+    targetPort: 3006
+  type: ClusterIP

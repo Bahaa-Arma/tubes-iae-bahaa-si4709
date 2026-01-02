@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: schedule-service-config
+  namespace: gym-planner
+data:
+  PORT: "3004"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: schedule_service_db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schedule-service
+  namespace: gym-planner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: schedule-service
+  template:
+    metadata:
+      labels:
+        app: schedule-service
+    spec:
+      containers:
+      - name: schedule-service
+        image: schedule-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3004
+        envFrom:
+        - configMapRef:
+            name: schedule-service-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: schedule-service
+  namespace: gym-planner
+spec:
+  selector:
+    app: schedule-service
+  ports:
+  - port: 3004
+    targetPort: 3004
+  type: ClusterIP

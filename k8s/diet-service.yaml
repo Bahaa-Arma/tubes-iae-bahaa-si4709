@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: diet-service-config
+  namespace: gym-planner
+data:
+  PORT: "3003"
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: diet_service_db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diet-service
+  namespace: gym-planner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: diet-service
+  template:
+    metadata:
+      labels:
+        app: diet-service
+    spec:
+      containers:
+      - name: diet-service
+        image: diet-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3003
+        envFrom:
+        - configMapRef:
+            name: diet-service-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: diet-service
+  namespace: gym-planner
+spec:
+  selector:
+    app: diet-service
+  ports:
+  - port: 3003
+    targetPort: 3003
+  type: ClusterIP
