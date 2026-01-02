@@ -1,14 +1,18 @@
 const { JadwalLatihan, JadwalDiet, Reminder } = require('../models');
+const { Op } = require('sequelize');
 
 exports.createJadwalLatihan = async (req, res) => {
   try {
     const jadwal = await JadwalLatihan.create({
       userId: req.body.userId,
-      programId: req.body.programId,
-      hari: req.body.hari,
-      waktu: req.body.waktu,
-      status: req.body.status || 'terjadwal',
-      keterangan: req.body.keterangan
+      programLatihanId: req.body.programLatihanId,
+      judul: req.body.judul,
+      deskripsi: req.body.deskripsi,
+      tanggal: req.body.tanggal,
+      waktuMulai: req.body.waktuMulai,
+      waktuSelesai: req.body.waktuSelesai,
+      lokasi: req.body.lokasi,
+      catatan: req.body.catatan
     });
 
     res.status(201).json({
@@ -28,10 +32,19 @@ exports.createJadwalLatihan = async (req, res) => {
 exports.getJadwalLatihanByUser = async (req, res) => {
   try {
     const { userId } = req.params;
+    const { tanggalMulai, tanggalSelesai } = req.query;
+
+    const where = { userId };
+    
+    if (tanggalMulai && tanggalSelesai) {
+      where.tanggal = {
+        [Op.between]: [tanggalMulai, tanggalSelesai]
+      };
+    }
 
     const jadwal = await JadwalLatihan.findAll({
-      where: { userId },
-      order: [['hari', 'ASC'], ['waktu', 'ASC']]
+      where,
+      order: [['tanggal', 'ASC'], ['waktuMulai', 'ASC']]
     });
 
     res.json({
@@ -104,10 +117,12 @@ exports.createJadwalDiet = async (req, res) => {
   try {
     const jadwal = await JadwalDiet.create({
       userId: req.body.userId,
-      programId: req.body.programId,
-      hari: req.body.hari,
+      programDietId: req.body.programDietId,
+      judul: req.body.judul,
+      deskripsi: req.body.deskripsi,
+      tanggal: req.body.tanggal,
       waktuMakan: req.body.waktuMakan,
-      keterangan: req.body.keterangan
+      catatan: req.body.catatan
     });
 
     res.status(201).json({
@@ -127,10 +142,19 @@ exports.createJadwalDiet = async (req, res) => {
 exports.getJadwalDietByUser = async (req, res) => {
   try {
     const { userId } = req.params;
+    const { tanggalMulai, tanggalSelesai } = req.query;
+
+    const where = { userId };
+    
+    if (tanggalMulai && tanggalSelesai) {
+      where.tanggal = {
+        [Op.between]: [tanggalMulai, tanggalSelesai]
+      };
+    }
 
     const jadwal = await JadwalDiet.findAll({
-      where: { userId },
-      order: [['hari', 'ASC'], ['waktuMakan', 'ASC']]
+      where,
+      order: [['tanggal', 'ASC'], ['waktuMakan', 'ASC']]
     });
 
     res.json({
