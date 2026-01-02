@@ -5,14 +5,11 @@ exports.createJadwalLatihan = async (req, res) => {
   try {
     const jadwal = await JadwalLatihan.create({
       userId: req.body.userId,
-      programLatihanId: req.body.programLatihanId,
-      judul: req.body.judul,
-      deskripsi: req.body.deskripsi,
-      tanggal: req.body.tanggal,
-      waktuMulai: req.body.waktuMulai,
-      waktuSelesai: req.body.waktuSelesai,
-      lokasi: req.body.lokasi,
-      catatan: req.body.catatan
+      programId: req.body.programId,
+      hari: req.body.hari,
+      waktu: req.body.waktu,
+      status: req.body.status || 'terjadwal',
+      keterangan: req.body.keterangan
     });
 
     res.status(201).json({
@@ -32,19 +29,10 @@ exports.createJadwalLatihan = async (req, res) => {
 exports.getJadwalLatihanByUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { tanggalMulai, tanggalSelesai } = req.query;
-
-    const where = { userId };
-    
-    if (tanggalMulai && tanggalSelesai) {
-      where.tanggal = {
-        [Op.between]: [tanggalMulai, tanggalSelesai]
-      };
-    }
 
     const jadwal = await JadwalLatihan.findAll({
-      where,
-      order: [['tanggal', 'ASC'], ['waktuMulai', 'ASC']]
+      where: { userId },
+      order: [['hari', 'ASC'], ['waktu', 'ASC']]
     });
 
     res.json({
@@ -117,12 +105,10 @@ exports.createJadwalDiet = async (req, res) => {
   try {
     const jadwal = await JadwalDiet.create({
       userId: req.body.userId,
-      programDietId: req.body.programDietId,
-      judul: req.body.judul,
-      deskripsi: req.body.deskripsi,
-      tanggal: req.body.tanggal,
+      programId: req.body.programId,
+      hari: req.body.hari,
       waktuMakan: req.body.waktuMakan,
-      catatan: req.body.catatan
+      keterangan: req.body.keterangan
     });
 
     res.status(201).json({
@@ -142,19 +128,10 @@ exports.createJadwalDiet = async (req, res) => {
 exports.getJadwalDietByUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { tanggalMulai, tanggalSelesai } = req.query;
-
-    const where = { userId };
-    
-    if (tanggalMulai && tanggalSelesai) {
-      where.tanggal = {
-        [Op.between]: [tanggalMulai, tanggalSelesai]
-      };
-    }
 
     const jadwal = await JadwalDiet.findAll({
-      where,
-      order: [['tanggal', 'ASC'], ['waktuMakan', 'ASC']]
+      where: { userId },
+      order: [['hari', 'ASC'], ['waktuMakan', 'ASC']]
     });
 
     res.json({
